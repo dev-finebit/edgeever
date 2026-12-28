@@ -39,12 +39,27 @@ describe("API CORS origins", () => {
     expect(response.headers.get("access-control-allow-methods")).toContain("GET");
   });
 
-  test("keeps local Vite and legacy file renderer origins working", async () => {
-    for (const origin of ["http://127.0.0.1:5173", "http://localhost:5173", "null"]) {
-      const response = await corsRequest(origin);
-      expect(response.status).toBe(200);
-      expect(response.headers.get("access-control-allow-origin")).toBe(origin);
+  test("allows local Vite origins only against local targets and rejects Origin null", async () => {
+    for (const origin of ["http://127.0.0.1:5173", "http://localhost:5173"]) {
+      const prodRes = await corsRequest(origin);
+      expect(prodRes.status).toBe(200);
+      expect(prodRes.headers.get("access-control-allow-origin")).toBeNull();
+      expect(prodRes.headers.get("access-control-allow-credentials")).toBeNull();
+
+      const localRes = await fetchEdgeEverApp(
+        new Request("http://127.0.0.1:8787/api/release", { headers: { Origin: origin } }),
+        {},
+        executionContext,
+      );
+      expect(localRes.status).toBe(200);
+      expect(localRes.headers.get("access-control-allow-origin")).toBe(origin);
+      expect(localRes.headers.get("access-control-allow-credentials")).toBe("true");
     }
+
+    const nullRes = await corsRequest("null");
+    expect(nullRes.status).toBe(200);
+    expect(nullRes.headers.get("access-control-allow-origin")).toBeNull();
+    expect(nullRes.headers.get("access-control-allow-credentials")).toBeNull();
   });
 
   test("does not reflect arbitrary website origins", async () => {
@@ -52,5 +67,6 @@ describe("API CORS origins", () => {
 
     expect(response.status).toBe(200);
     expect(response.headers.get("access-control-allow-origin")).toBeNull();
+    expect(response.headers.get("access-control-allow-credentials")).toBeNull();
   });
 });

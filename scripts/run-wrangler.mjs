@@ -331,12 +331,16 @@ const configuredAuthSecrets = {
   ...(envValue("AUTH_PASSWORD") ? { EDGE_EVER_AUTH_PASSWORD: envValue("AUTH_PASSWORD") } : {}),
   ...(envValue("AUTH_PASSWORD_HASH") ? { EDGE_EVER_AUTH_PASSWORD_HASH: envValue("AUTH_PASSWORD_HASH") } : {}),
 };
+const initialSessionTtl = isDeployCommand
+  && deployedSettings.length > 0
+  && deployedSettings.every((settings) => settings.sessionTtlDays === undefined)
+  && Boolean(envValue("SESSION_TTL_DAYS"));
 const deploymentAuth = isDeployCommand ? resolveDeploymentAuth({
   deployedSettings,
   secrets: configuredAuthSecrets,
   sessionTtlDays: envValue("SESSION_TTL_DAYS"),
   updateAuthSecret,
-  updateSessionTtl,
+  updateSessionTtl: updateSessionTtl || initialSessionTtl,
 }) : undefined;
 if (deploymentAuth?.preservingAuthSecret) {
   writeWranglerNotice("info", "preserving the existing Worker authentication Secret; local credentials are ignored (use --update-auth-secret to replace it)");
@@ -381,8 +385,7 @@ if (localDemoSeed && !["true", "false"].includes(localDemoSeed)) {
   throw new Error("EDGE_EVER_LOCAL_DEMO_SEED must be true or false.");
 }
 
-const workersDevEnabled = /^workers_dev\s*=\s*true\b/m.test(config);
-config = configureDemoAssetRouting(config, demoMode === "true" || (isDeployCommand && workersDevEnabled));
+config = configureDemoAssetRouting(config, demoMode === "true" || isDeployCommand);
 
 const settings = parseToml(config);
 settings.vars = { ...settings.vars, ...Object.fromEntries(Object.entries(runtimeVars).filter(([, value]) => Boolean(value))) };

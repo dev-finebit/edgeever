@@ -250,6 +250,11 @@ const main = async () => {
   const capturedTargets = readCapturedDeploymentTargets();
   const deploymentUrl = resolveDeploymentUrl({ capturedUrls: capturedTargets.urls });
   if (!deploymentUrl) {
+    const workersDevDisabled = instanceEnvironmentValue(process.env, "WORKERS_DEV").toLowerCase() === "false";
+    if (workersDevDisabled) {
+      console.log("[skip] deployed Worker health: EDGE_EVER_WORKERS_DEV=false and no custom domain is configured");
+      return;
+    }
     if (process.env.CI?.trim().toLowerCase() === "true" || process.env.WORKERS_CI === "1") {
       throw new Error(
         "Could not determine the deployed Worker URL for the live health check. Set EDGE_EVER_DEPLOYMENT_URL and retry deployment.",

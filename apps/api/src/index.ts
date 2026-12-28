@@ -164,17 +164,34 @@ import {
 
 const app = new Hono<AppEnv>();
 
-// Packaged desktop uses edgeever-app://app; the previous file:// renderer sent Origin "null".
-const API_CORS_ORIGINS = [
-  "http://127.0.0.1:5173",
-  "http://localhost:5173",
-  "null",
+// Packaged desktop uses edgeever-app://app. Local Vite origins are only
+// permitted when targeting a local development instance, never production.
+const PRODUCTION_CORS_ORIGINS = [
   "edgeever-app://app",
 ];
+const LOCAL_DEV_CORS_ORIGINS = [
+  "http://127.0.0.1:5173",
+  "http://localhost:5173",
+];
+
+const isLocalRequestHost = (url: string): boolean => {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return host === "localhost" || host === "127.0.0.1" || host === "[::1]" || host === "::1";
+  } catch {
+    return false;
+  }
+};
+
+const isAllowedApiCorsOrigin = (requestOrigin: string, requestUrl: string): boolean => {
+  if (PRODUCTION_CORS_ORIGINS.includes(requestOrigin)) return true;
+  if (LOCAL_DEV_CORS_ORIGINS.includes(requestOrigin) && isLocalRequestHost(requestUrl)) return true;
+  return false;
+};
 
 const applyApiCors = (allowHeaders: string[], allowMethods: string[], exposeHeaders: string[] = []) => {
   const preflight = cors({
-    origin: API_CORS_ORIGINS,
+    origin: (origin, c) => (isAllowedApiCorsOrigin(origin, c.req.url) ? origin : null),
     allowHeaders,
     allowMethods,
     ...(exposeHeaders.length > 0 ? { exposeHeaders } : {}),
@@ -194,13 +211,13 @@ const applyApiCors = (allowHeaders: string[], allowMethods: string[], exposeHead
     await next();
     const requestOrigin = c.req.header("origin") || "";
     const applyHeaders = (headers: Headers) => {
-      if (API_CORS_ORIGINS.includes(requestOrigin)) {
+      if (isAllowedApiCorsOrigin(requestOrigin, c.req.url)) {
         headers.set("Access-Control-Allow-Origin", requestOrigin);
+        headers.set("Access-Control-Allow-Credentials", "true");
         if (exposeHeaders.length > 0) {
           headers.set("Access-Control-Expose-Headers", exposeHeaders.join(", "));
         }
       }
-      headers.set("Access-Control-Allow-Credentials", "true");
       const existingVary = headers.get("Vary");
       const varyTokens = existingVary ? existingVary.split(",").map((part) => part.trim().toLowerCase()) : [];
       if (!varyTokens.includes("origin")) {

@@ -1,3 +1,10 @@
+# Baseline browser security headers for static assets and SPA routes.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), payment=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()
+
 # Always validate application entry points against the active deployment.
 # Fingerprinted assets below can remain cached indefinitely.
 /
