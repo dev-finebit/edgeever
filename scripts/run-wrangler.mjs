@@ -381,7 +381,8 @@ if (localDemoSeed && !["true", "false"].includes(localDemoSeed)) {
   throw new Error("EDGE_EVER_LOCAL_DEMO_SEED must be true or false.");
 }
 
-config = configureDemoAssetRouting(config, demoMode === "true");
+const workersDevEnabled = /^workers_dev\s*=\s*true\b/m.test(config);
+config = configureDemoAssetRouting(config, demoMode === "true" || (isDeployCommand && workersDevEnabled));
 
 const settings = parseToml(config);
 settings.vars = { ...settings.vars, ...Object.fromEntries(Object.entries(runtimeVars).filter(([, value]) => Boolean(value))) };
