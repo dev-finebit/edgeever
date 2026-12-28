@@ -57,7 +57,7 @@ test("Demo runs the Worker for its canonical homepage and business routes, not s
   const demo = configureDemoAssetRouting(config, true);
   const routes = JSON.parse(demo.match(/^run_worker_first = (.+)$/m)[1]);
   const originalRoutes = JSON.parse(config.match(/^run_worker_first = (.+)$/m)[1]);
-  expect(routes).toEqual([...originalRoutes, "/", "/index.html"]);
+  expect(routes).toEqual([...new Set([...originalRoutes, "/", "/index.html"])]);
   const matches = (path) => routes.some((route) => new RegExp(`^${route.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replaceAll("\\*", ".*")}$`).test(path));
   for (const path of ["/", "/index.html", "/api/health", "/mcp", "/share/example", "/s/site/"]) {
     expect(matches(path)).toBe(true);

@@ -4,6 +4,7 @@ import { getHealthTelemetryDescriptor } from "./instance-telemetry";
 import { D1_MIGRATION_DAILY_ALLOWANCE, runOnlineTableMigration } from "./table-storage-migration";
 import { readSharedMemoMarkdown } from "./table-memo-storage";
 import { servePublicDemoRequest } from "./public-demo-page";
+import { enforceWorkersDevHttps } from "./https-guard";
 import { isEdgeEverAppPath } from "./app-paths";
 import { isDatabaseDailyQuotaError, isTableMigrationPausedError } from "./database-errors";
 import {
@@ -606,7 +607,7 @@ export const fetchEdgeEverApp = async (
 
 const worker = {
   async fetch(request: Request, env: WorkerBindings, ctx: ExecutionContext) {
-    return servePublicDemoRequest(request, async () => {
+    return servePublicDemoRequest(request, () => enforceWorkersDevHttps(request, async () => {
       const { pathname } = new URL(request.url);
       const loadAppShell = () => env.ASSETS.fetch(new Request(new URL("/", request.url), { method: "GET" }));
       const sharePageOptions = {
@@ -644,7 +645,7 @@ const worker = {
         // workerd's default Internet egress checks resolved addresses against its public-only network policy.
         publicNetworkFetch: (url, init) => fetch(url, init),
       }, ctx);
-    });
+    }));
   },
   async scheduled(controller: ScheduledController, env: WorkerBindings, ctx: ExecutionContext) {
     const runtimeEnv = {
