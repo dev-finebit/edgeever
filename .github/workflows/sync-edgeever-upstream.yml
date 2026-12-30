@@ -119,6 +119,11 @@ jobs:
           target_is_ancestor_of_head=false
           if git merge-base --is-ancestor "${target_commit}" HEAD 2>/dev/null; then
             target_is_ancestor_of_head=true
+          else
+            recorded_upstream_rev="$(git log -1 --grep='^EdgeEver-Upstream-Commit: ' --format='%B' HEAD | sed -n 's/^EdgeEver-Upstream-Commit:[[:space:]]*\([^[:space:]]*\)[[:space:]]*$/\1/p' | head -n 1 || true)"
+            if [ -n "${recorded_upstream_rev}" ] && git merge-base --is-ancestor "${target_commit}" "${recorded_upstream_rev}^{commit}" 2>/dev/null; then
+              target_is_ancestor_of_head=true
+            fi
           fi
 
           planner_path="${RUNNER_TEMP}/upstream-sync-plan.mjs"
