@@ -331,16 +331,12 @@ const configuredAuthSecrets = {
   ...(envValue("AUTH_PASSWORD") ? { EDGE_EVER_AUTH_PASSWORD: envValue("AUTH_PASSWORD") } : {}),
   ...(envValue("AUTH_PASSWORD_HASH") ? { EDGE_EVER_AUTH_PASSWORD_HASH: envValue("AUTH_PASSWORD_HASH") } : {}),
 };
-const initialSessionTtl = isDeployCommand
-  && deployedSettings.length > 0
-  && deployedSettings.every((settings) => settings.sessionTtlDays === undefined)
-  && Boolean(envValue("SESSION_TTL_DAYS"));
 const deploymentAuth = isDeployCommand ? resolveDeploymentAuth({
   deployedSettings,
   secrets: configuredAuthSecrets,
   sessionTtlDays: envValue("SESSION_TTL_DAYS"),
   updateAuthSecret,
-  updateSessionTtl: updateSessionTtl || initialSessionTtl,
+  updateSessionTtl,
 }) : undefined;
 if (deploymentAuth?.preservingAuthSecret) {
   writeWranglerNotice("info", "preserving the existing Worker authentication Secret; local credentials are ignored (use --update-auth-secret to replace it)");
